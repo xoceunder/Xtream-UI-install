@@ -1,10 +1,10 @@
 #!/usr/bin/python3
 # -*- coding: utf-8 -*-
-import subprocess, os, random, string, sys, shutil, socket, zipfile, json, base64, io, time
+import tempfile, subprocess, os, random, string, sys, shutil, socket, zipfile, json, base64, io, time
 from itertools import cycle
 from zipfile import ZipFile
 from urllib.request import urlopen
-rDownloadURL = {"main": "https://bitbucket.org/xc-ui/xtream-ui-install/raw/main/main_xui_xoceunder.zip", "sub": "https://bitbucket.org/xc-ui/xtream-ui-install/raw/main/sub_xui_xoceunder.zip"}
+rDownloadURL = {"main": "https://bitbucket.org/xc-ui/xtream-ui-install/raw/main/main_xui_xoceunder.tar.gz", "sub": "https://bitbucket.org/xc-ui/xtream-ui-install/raw/main/sub_xui_xoceunder.tar.gz"}
 rPackages = ["cpufrequtils", "iproute2", "python", "net-tools", "dirmngr", "gpg-agent", "software-properties-common", "libcurl4", "libxslt1-dev", "libgeoip-dev", "libonig-dev", "e2fsprogs", "wget", "sysstat", "alsa-utils", "v4l-utils", "mcrypt", "nscd", "htop", "iptables-persistent", "libjpeg-dev", "libpng-dev", "php-ssh2", "xz-utils", "curl", "zip", "unzip", "mc", "libpng16-16", "libzip5", "rsync", "libmaxminddb0", "libmaxminddb-dev", "python3-paramiko", "python-is-python3", "mariadb-server"]
 rRemove = ["mysql-server"]
 rInstall = {"MAIN": "main", "LB": "sub"}
@@ -177,19 +177,24 @@ def install(rType="MAIN"):
     except:
         printc("Invalid download URL!", col.BRIGHT_RED)
         return False
-    os.system('curl -L -A "Mozilla/5.0" -o "/tmp/xtreamcodes.zip" "%s" >/dev/null 2>&1' % rURL)
-    if os.path.exists("/tmp/xtreamcodes.zip"):
-        printc("Installing Software")
-        os.system('unzip -o "/tmp/xtreamcodes.zip" -d "/home/xtreamcodes/" >/dev/null 2>&1')
-        if not os.path.exists("/home/xtreamcodes/iptv_xtream_codes/xtreamcodes"): 
-            os.system('curl -L -s -A "Mozilla/5.0" "https://github.com/xc-ui/Xtream-UI-install/raw/main/xtreamcodes" -o /home/xtreamcodes/iptv_xtream_codes/xtreamcodes >/dev/null 2>&1')
-            os.system("sudo chmod +x /home/xtreamcodes/iptv_xtream_codes/xtreamcodes")
-        try: os.remove("/tmp/xtreamcodes.zip")
-        except: pass
-        return True
-    printc("Failed to download installation file!", col.BRIGHT_RED)
-    return False
-    
+    try:
+        with tempfile.TemporaryDirectory(prefix="xc-ui-") as tmp:
+            archive = os.path.join(tmp, "xtreamcodes.tar.gz")
+            subprocess.run(["curl", "-fL", "--retry", "3", "-A", "Mozilla/5.0", "-o", archive, rURL], check=True)
+            subprocess.run(["tar", "-tzf", archive], stdout=subprocess.DEVNULL, check=True)
+            printc("Installing Software")
+            subprocess.run(["tar", "-xzf", archive, "-C", "/home/xtreamcodes/"], check=True)
+            service = "/home/xtreamcodes/iptv_xtream_codes/xtreamcodes"
+            if not os.path.isfile(service):
+                printc("Missing xtreamcodes service file in archive!", col.BRIGHT_RED)
+                return False
+            os.chmod(service, 0o755)
+            return True
+    except (OSError, subprocess.CalledProcessError):
+        printc("Failed to download or extract installation file!", col.BRIGHT_RED)
+        return False
+
+
 def update(rType="MAIN"):
     if rType == "UPDATE":
         printc("Enter the link of release_xyz.zip file:", col.BRIGHT_RED)
@@ -197,7 +202,7 @@ def update(rType="MAIN"):
     else:
         rlink = "https://bitbucket.org/xc-ui/xtream-ui-install/raw/main/release_22f.zip"
         printc("Downloading Software Update")  
-    os.system('curl -L -s -A "Mozilla/5.0" -o "/tmp/update.zip" "%s" >/dev/null 2>&1' % rlink)
+    os.system('curl -fL -sS -A "Mozilla/5.0" -o "/tmp/update.zip" "%s" >/dev/null 2>&1' % rlink)
     if os.path.exists("/tmp/update.zip"):
         try: is_ok = zipfile.ZipFile("/tmp/update.zip")
         except:
@@ -332,8 +337,8 @@ def configure():
     if not os.path.exists("/home/xtreamcodes/iptv_xtream_codes/tv_archive"): os.mkdir("/home/xtreamcodes/iptv_xtream_codes/tv_archive/")
     os.system("ln -s /home/xtreamcodes/iptv_xtream_codes/bin/ffmpeg /usr/bin/")
     os.system("ln -s /home/xtreamcodes/iptv_xtream_codes/bin/ffprobe /usr/bin/")
-    if not os.path.exists("/home/xtreamcodes/iptv_xtream_codes/GeoLite2.mmdb"): os.system('curl -L -s -A "Mozilla/5.0" "https://bitbucket.org/xc-ui/xtream-ui-install/raw/main/GeoLite2.mmdb" -o /home/xtreamcodes/iptv_xtream_codes/GeoLite2.mmdb >/dev/null 2>&1')
-    if not os.path.exists("/home/xtreamcodes/iptv_xtream_codes/crons/pid_monitor.php"): os.system('curl -L -s -A "Mozilla/5.0" "https://bitbucket.org/xc-ui/xtream-ui-install/raw/main/pid_monitor.php" -o /home/xtreamcodes/iptv_xtream_codes/crons/pid_monitor.php >/dev/null 2>&1')
+    if not os.path.exists("/home/xtreamcodes/iptv_xtream_codes/GeoLite2.mmdb"): os.system('curl -fL -sS -A "Mozilla/5.0" "https://bitbucket.org/xc-ui/xtream-ui-install/raw/main/GeoLite2.mmdb" -o /home/xtreamcodes/iptv_xtream_codes/GeoLite2.mmdb >/dev/null 2>&1')
+    if not os.path.exists("/home/xtreamcodes/iptv_xtream_codes/crons/pid_monitor.php"): os.system('curl -fL -sS -A "Mozilla/5.0" "https://bitbucket.org/xc-ui/xtream-ui-install/raw/main/pid_monitor.php" -o /home/xtreamcodes/iptv_xtream_codes/crons/pid_monitor.php >/dev/null 2>&1')
     os.system("chown xtreamcodes:xtreamcodes -R /home/xtreamcodes >/dev/null 2>&1")
     os.system("chmod -R 0777 /home/xtreamcodes >/dev/null 2>&1")
     os.system("chattr -ai /home/xtreamcodes/iptv_xtream_codes/GeoLite2.mmdb >/dev/null 2>&1")
