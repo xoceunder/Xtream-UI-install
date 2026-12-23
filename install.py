@@ -372,12 +372,16 @@ if __name__ == "__main__":
     if not rVersion in rVersions:
         printc("Unsupported Operating System, Ubuntu %s" % rVersion, col.GREEN, 2)
         sys.exit(1)
-    if rVersion == "20.04":
-        libzip = "libzip5"
-    elif rVersion == "18.04":
+
+    if rVersion == "18.04":
         libzip = "libzip4"
-    else:
+    elif rVersion == "20.04":
         libzip = "libzip5"
+    elif rVersion == "22.04":
+        libzip = "libzip4"
+    elif rVersion == "24.04":
+        libzip = "libzip4t64"
+        
     index = rPackages.index("mariadb-server")
     rPackages.insert(index, libzip)
     printc("XtreamUI 22f Ubuntu %s - Moded XoceUnder" % rVersion, col.GREEN, 2)
