@@ -182,7 +182,7 @@ def install(rType="MAIN"):
         printc("Installing Software")
         os.system('unzip -o "/tmp/xtreamcodes.zip" -d "/home/xtreamcodes/" >/dev/null 2>&1')
         if not os.path.exists("/home/xtreamcodes/iptv_xtream_codes/xtreamcodes"): 
-            os.system('curl -L -s -A "Mozilla/5.0" "https://github.com/xc-ui/xtream-ui-install/raw/main/xtreamcodes" -o /home/xtreamcodes/iptv_xtream_codes/xtreamcodes >/dev/null 2>&1')
+            os.system('curl -L -s -A "Mozilla/5.0" "https://github.com/xoceunder/xtream-ui-install/raw/main/xtreamcodes" -o /home/xtreamcodes/iptv_xtream_codes/xtreamcodes >/dev/null 2>&1')
             os.system("sudo chmod +x /home/xtreamcodes/iptv_xtream_codes/xtreamcodes")
         try: os.remove("/tmp/xtreamcodes.zip")
         except: pass
